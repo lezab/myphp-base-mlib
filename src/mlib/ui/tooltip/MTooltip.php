@@ -62,12 +62,14 @@ class MTooltip{
 	 */
 	static public function getTooltipedContent($content, $tooltip_content){
 		$tooltip_id = 'mt'.self::$next_tooltip_index++;
-			
-		$return  = "<span class=\"mtooltiped\" onmouseover=\"MTooltip.showtooltip('$tooltip_id');\" onmouseout=\"MTooltip.hidetooltip('$tooltip_id');\">";
+		
+		$return  = "<div class=\"mtooltip-wrapper\">";
+		$return .= "<span class=\"mtooltiped\" onmouseover=\"MTooltip.showtooltip('$tooltip_id');\" onmouseout=\"MTooltip.hidetooltip('$tooltip_id');\">";
 		$return .= $content;
 		$return .= "</span>";
 		$return .= "<div class=\"mtooltip\" id='$tooltip_id'>";
 		$return .= self::get_html_from_text($tooltip_content);
+		$return .= "</div>";
 		$return .= "</div>";
 
 		return $return;

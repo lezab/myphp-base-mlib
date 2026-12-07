@@ -18,13 +18,12 @@
  */
 
 namespace mlib\ui\console;
-
 /**
  * MConsolePrinter
  * A class to display console tables easily.
  * This is a basic version of MConsole with no sort options, no expandable lines, no modify, delete or details columns, no javascript ...
  * @author Denis ELBAZ
- * @version 1.0.0
+ * @version 1.0.1
  * 
  * @category view
  */
@@ -45,22 +44,18 @@ class MConsolePrinter {
 	protected $datas = null;
 	protected $columns = array();
 	
-	protected $STYLE_PATH = null;
-	protected $SCRIPT_PATH = null;
-	
 	protected $custom = null;
 	
 	protected $footer_groups = null;
 	protected $footer_datas = null;
 	
-	protected static $must_send_js_and_css_references = true;
+	protected static $must_send_assets_references = true;
 	
 	/**
 	 * Constructor
-	 * @param \mlib\utils\config\MConfig $config the configuration object
+	 * @param \mlib\utils\config\MConfig $config
 	 */
 	public function __construct(\mlib\utils\config\MConfig $config) {
-		$this->config = $config;
 		
 		$name = $config->getParameter('name');
 		if(isset($name) && ($name != "")){
@@ -78,20 +73,23 @@ class MConsolePrinter {
 			}
 		}
 		
-		
-		$columns_config = $config->getConfig("columns");
-		$console_cols = $columns_config->getConfigsNames();
+		$tmpconfig = $config->getConfig("columns");
+		$console_cols = $tmpconfig->getConfigsNames();
 		$colindex = 0;
 		foreach ($console_cols as $column) {
 			$this->columns[$colindex] = array();
-			$cconf = $columns_config->getConfig($column);
+			$cconf = $tmpconfig->getConfig($column);
 			$this->columns[$colindex]['id'] = $column;
 			$type = $cconf->getParameter('type');
 			$this->columns[$colindex]['type'] = $type;
 			$this->columns[$colindex]['label'] = $cconf->getParameter('label');
 			
+			$default_width = $type == 'status' ? '40px' : false;
 			$width = $cconf->getParameter('width');
-			$this->columns[$colindex]['width'] = isset($width) ? $width.'px' : "";
+			$this->columns[$colindex]['width'] = isset($width) ? $width.'px' : $default_width;
+			$maxwidth = $cconf->getParameter('max_width');
+			$this->columns[$colindex]['max_width'] = (isset($maxwidth) && (! $default_width)) ? $maxwidth.'px' : false;
+			
 			
 			$responsive = $cconf->getParameter('responsive');
 			$this->columns[$colindex]['responsive'] = isset($responsive);
@@ -99,9 +97,13 @@ class MConsolePrinter {
 				$this->columns[$colindex]['responsive_level'] = $responsive;
 			}
 			
+			// For retro-compatibility only. You shoudl not use max_characters parameter anymore
 			if(($type == 'data') || ($type == 'link') || ($type == 'mailto')){
 				$max_char = $cconf->getParameter('max_characters');
-				$this->columns[$colindex]['max_char'] = isset($max_char) ? $max_char : false;
+				if(isset($max_char) && ($this->columns[$colindex]['max_width'] === false)){
+					// 6.6 is a mean value. In real it could vary, depending on charachters and number of uppercase characters used
+					$this->columns[$colindex]['max_width'] = floor($max_char * 6.6).'px';
+				}
 			}
 			
 			$align = $cconf->getParameter('align');
@@ -189,25 +191,24 @@ class MConsolePrinter {
 	private function printConsoleFooter(){
 		if(isset($this->footer_datas)){
 			echo "<tfoot>\n";
-			echo "<tr class=mconsole_footer_row>";
+			echo "  <tr class=mconsole_footer_row>";
 			$gr_index = 0;
 			foreach($this->footer_groups as $group){
-				if(! isset($this->footer_datas[$gr_index]) || $this->footer_datas[$gr_index] == ""){
-					echo "<td class=nodata colspan=".$group['nb_cols']."></td>";
+				if(! isset($this->footer_datas[$gr_index]) || $this->footer_datas[$gr_index] === ""){
+					echo "    <td class=nodata colspan=".$group['nb_cols']."></td>\n";
 				}
 				else{
 					$align = $group['align'] == 'left' ? "" : " align=".$group['align'];
-					echo "<td".$align." colspan=".$group['nb_cols'].">".$this->footer_datas[$gr_index]."</td>";
+					echo "    <td".$align." colspan=".$group['nb_cols'].">".$this->footer_datas[$gr_index]."</td>\n";
 				}
 				$gr_index++;
 			}
-			echo "</tr>\n";
+			echo "  </tr>\n";
 			echo "</tfoot>\n";
 		}
 	}
 	
-	private function printConsoleRows(){
-		
+	protected function printConsoleRows(){
 		if(isset($this->name)){
 			$console_name = $this->name;
 		}
@@ -219,11 +220,13 @@ class MConsolePrinter {
 		$columns = $this->columns;
 		
 		// Pour gagner un peu de temps
+		$maxwidth = array();
 		$align = array();
 		$responsive = array();
 		for($j=0; $j<count($columns); $j++){
+			$maxwidth[$j] = $columns[$j]['max_width'] ? ' style="max-width:'.$columns[$j]['max_width'].';"' : '';
 			$align[$j] = $columns[$j]['align'] == 'left' ? "" : " align=".$columns[$j]['align'];
-			$responsive[$j] = $columns[$j]['responsive'] ? ' class=mconsole_responsive_'.$columns[$j]['responsive_level'] : "";
+			$responsive[$j] = $columns[$j]['responsive'] ? ' class=mconsole_responsive_'.$columns[$j]['responsive_level'] : '';
 		}
 		
 		echo "  <tbody>\n";

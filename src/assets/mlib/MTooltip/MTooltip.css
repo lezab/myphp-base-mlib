@@ -1,3 +1,7 @@
+.mtooltip-wrapper {
+  position: relative;
+  display: inline-block;
+}
 .mtooltiped {
 	cursor: help;
 }

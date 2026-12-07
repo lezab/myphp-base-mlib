@@ -22,7 +22,7 @@ namespace mlib\ui\console;
  * MConsole
  * A class to display console tables easily.
  * @author Denis ELBAZ
- * @version 1.4.4
+ * @version 1.4.5
  * 
  * @category view
  */
@@ -298,7 +298,7 @@ class MConsole {
 	 * @param array $datas the datas for the console
 	 */
 	public function setData($datas) {
-		$this->datas = $datas;
+		$this->datas = $datas ?? array();
 	}
 	
 	/**
@@ -306,11 +306,11 @@ class MConsole {
 	 * @param array $datas the datas for the console
 	 */
 	public function setDatas($datas) {
-		$this->datas = $datas;
+		$this->datas = $datas ?? array();
 	}
 	
 	public function setFooterDatas($datas) {
-		$this->footer_datas = $datas;
+		$this->footer_datas = $datas ?? array();
 	}
 	
 	protected function printJavascript() {

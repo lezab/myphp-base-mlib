@@ -28,10 +28,11 @@ namespace mlib\net\mail;
  * Else, you must call setSmtp() method first, then call send() method.
  * setSmtp method could be call once for sending several mails
  * In any case the mailer will try to send mails using php mail function first, then if failed
- * it will use an internal smtp method.
+ * it will use an internal smtp method, unless you called the setForceSmtpMode(true) method before.
+ * In that case the php mail function will be ignored.
  * 
  * @author : Denis ELBAZ
- * @version : 1.0.4
+ * @version : 1.0.5
  * 
  * @category net
  */
@@ -48,6 +49,8 @@ class MMailer{
 	
  	private static $client_sockets_pool = array();
 	
+	private static $throw_exceptions = true;
+	private static $last_error = null;
 	private static $debugMode = false;
 	
 	/**
@@ -101,6 +104,29 @@ class MMailer{
 		self::$force_smtp = (bool)$force;
 	}
  	
+	/**
+	 * In safe mode MMailer won't throw exceptions on errors, but will return false instead
+	 */
+	public static function setSafeModeOn(){
+		self::$throw_exceptions = false;
+	}
+
+	/**
+	 * Enables or disables debug mode
+	 * @param bool $debug Set to true to enable debug mode, false to disable
+	 */
+	public static function setDebugMode($debug = true){
+		self::$debug = (bool)$debug;
+	}
+ 	
+	/**
+	 * Returns the last error message if in safe mode
+	 * @return string|null The last error message or null if no error occurred
+	 */
+	public static function getLastError(){
+		return self::$last_error;
+	}
+
  	/**
  	 * The only static method to use
  	 * @param string $from
@@ -115,8 +141,8 @@ class MMailer{
 	 *		array('myfile.pdf', 'myfile.jpg')
 	 *		array('yourdocument.pdf' => 'myfile.pdf', 'yourimagename.jpg' => 'myfile.jpg')
 	 * 
- 	 * @return boolean true in case of success, false if failed
- 	 */
+	 * @return boolean true in case of success. If setSafeModeOn has been called, returns false if failed, throws exception otherwise (the default behavior).
+	 */
  	public static function send($from, $to, $subject, $message, $additional_params = null, $attachments = null){
  		if(self::$simulation_mode){
 			return true;
@@ -171,20 +197,21 @@ class MMailer{
 
 		if(isset($attachments)){
 			if(is_array($attachments)){
-				foreach($attachments as $name => $filename){
+				foreach($attachments as $name => $filepath){
 					if(is_int($name)){
-						$name = $filename;
+						$name = basename($filepath);
 					}
 					$final_message .= "\r\n--$boundary\r\n";
 					$final_message .= "Content-Type: application/octet-stream; name=\"$name\"\r\n";
 					$final_message .= "Content-Transfer-Encoding: base64\r\n";
 					$final_message .= "Content-Disposition: attachment\r\n\r\n";
-					$final_message .= chunk_split(base64_encode(file_get_contents($filename)))."\r\n\r\n";
+					$final_message .= chunk_split(base64_encode(file_get_contents($filepath)))."\r\n\r\n";
 				}
 			}
 			else{
+				$name = basename($attachments);
 				$final_message .= "\r\n--$boundary\r\n";
-				$final_message .= "Content-Type: application/octet-stream; name=\"$attachments\"\r\n";
+				$final_message .= "Content-Type: application/octet-stream; name=\"$name\"\r\n";
 				$final_message .= "Content-Transfer-Encoding: base64\r\n";
 				$final_message .= "Content-Disposition: attachment\r\n\r\n";
 				$final_message .= chunk_split(base64_encode(file_get_contents($attachments)))."\r\n\r\n";
@@ -198,18 +225,32 @@ class MMailer{
 		}
 		else{
 			if(isset(self::$smtp)){
- 				return self::sendSMTP($boundary, $from, $to, $subject, $final_message, $additional_params);
+				try{
+ 					self::sendSMTP($boundary, $from, $to, $subject, $final_message, $additional_params);
+					return true;
+				}
+				catch(\Exception $e){
+					if(self::$throw_exceptions){
+						throw $e;
+					}
+					self::$last_error = $e->getMessage();
+					return false;
+				}
 			}
 			else{
 				if(self::$force_smtp){
 					$message  = "Mode SMTP forcé activé mais aucun serveur SMTP n'a été configuré.".PHP_EOL;
-					$message .= "Vous devez appeler la méthode setSmtp avant l'appel à la fonction mail";
+					$message .= "Vous devez appeler la méthode setSmtp avant l'appel à la fonction send";
 				}
 				else{
-					$message  = "Impossible d'envoyer le mail : serveur SMTP non configuré.".PHP_EOL;
-					$message .= "Vous devez soit configurer sendmail sur la machine, soit appeler la méthode setSmtp avant l'appel à la fonction mail";
+					$message  = "Impossible d'envoyer le mail : echec de php mail et serveur SMTP non configuré.".PHP_EOL;
+					$message .= "Vous devez soit configurer sendmail sur la machine et vous assurer que php mail fonctionne, soit appeler la méthode setSmtp avant l'appel à la fonction send";
 				}
-				throw new MMailerConfigException($message);
+				if(self::$throw_exceptions){
+					throw new MMailerConfigException($message);
+				}
+				self::$last_error = $message;
+				return false;
 			}
  		}
  	}

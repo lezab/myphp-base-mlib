@@ -596,8 +596,11 @@ MConsoleDetailsBox.show = function(title,content,ajax,width,height) {
 
 		modalmask = document.createElement('div');
 		modalmask.id = 'mconsole_details_box-mask';
-		modalmask.setAttribute('onclick','MConsoleDetailsBox.hide()');
-		modalmask.onclick = MConsoleDetailsBox.hide;
+		modalmask.addEventListener('click', function(event) {
+			if (event.target == modalmask) {
+				MConsoleDetailsBox.hide();
+			}
+		});
 
 		modalheader.appendChild(modaltitle);
 		modalheader.appendChild(modalclose);

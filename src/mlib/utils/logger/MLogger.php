@@ -45,7 +45,20 @@ abstract class MLogger{
 	protected $level = 'warning';
 	
     abstract function log($level, $message);
-	
+
+	protected function safeLog($level, $message){
+		try{
+			$this->log($level, $message);
+		}
+		catch(\Exception $e){
+			// Log the exception details
+			error_log("[MLogger Exception] " . $e->getMessage());
+			error_log("[MLogger Exception] " . $e->getTraceAsString());
+			// Fallback to PHP error_log to ensure logging never fails
+			error_log("[MLogger fallback] " . self::getLevelLabel($level) . ": " . self::stringify($message));
+		}
+	}
+
 	static protected function getLevelLabel($level){
 		switch($level){
 			case MLogger::LEVEL_EMERGENCY:
@@ -94,13 +107,84 @@ abstract class MLogger{
 	}
 	static private function loadConfiguration(){
 		if(self::$_configuration_path == null){
-			self::$_configuration_path = __DIR__.'/resources/mlogger/mlogger.conf.php';
+			self::$_configuration_path = __DIR__.'/_resources/mlogger.conf.php';
 		}
 		include_once(self::$_configuration_path);
-		//TODO : check configuration
-		/*if(! isset($options['file'])){
-			throw new MLoggerException("'file' option must be set to instantiate a file logger");
-		}*/
+		// Check configuration file
+		foreach($mloggers as $name => $config){
+			if(! isset($config['type'])){
+				throw new MLoggerException("Logger '$name' has no type defined");
+			}
+			if(! isset($config['level'])){
+				throw new MLoggerException("Logger '$name' has no level defined");
+			}
+			switch($config['type']){
+				case MLogger::TYPE_FILE :
+					if(! isset($config['options'])){
+						throw new MLoggerException("Logger '$name' has no options defined");
+					}
+					$allowed_options = ['filename', 'rotate_size', 'rotate_files'];
+					$required_options = ['filename'];
+					foreach($config['options'] as $option => $value){
+						if(! in_array($option, $allowed_options)){
+							throw new MLoggerException("Logger '$name' has invalid option '$option'");
+						}
+					}
+					foreach($required_options as $option){
+						if(! isset($config['options'][$option])){
+							throw new MLoggerException("Logger '$name' has no required option '$option'");
+						}
+					}
+					break;
+				case MLogger::TYPE_MYSQL :
+					if(! isset($config['options'])){
+						throw new MLoggerException("Logger '$name' has no options defined");
+					}
+					$allowed_options = ['database', 'table', 'columns'];
+					$required_options = ['database', 'table', 'columns'];
+					foreach($config['options'] as $option => $value){
+						if(! in_array($option, $allowed_options)){
+							throw new MLoggerException("Logger '$name' has invalid option '$option'");
+						}
+					}
+					foreach($required_options as $option){
+						if(! isset($config['options'][$option])){
+							throw new MLoggerException("Logger '$name' has no required option '$option'");
+						}
+						if($option === 'database'){
+							$allowed_database_options = ['url', 'port', 'name', 'user', 'password'];
+							$required_database_options = ['url', 'port', 'name', 'user', 'password'];
+							foreach($config['options']['database'] as $db_option => $value){
+								if(! in_array($db_option, $allowed_database_options)){
+									throw new MLoggerException("Logger '$name' has invalid database option '$db_option'");
+								}
+							}
+							foreach($required_database_options as $db_option){
+								if(! isset($config['options']['database'][$db_option])){
+									throw new MLoggerException("Logger '$name' has no required database option '$db_option'");
+								}
+							}
+						}
+						if($option === 'columns'){
+							$allowed_columns = ['datetime', 'level', 'message'];
+							$required_columns = ['datetime', 'level', 'message'];
+							foreach($config['options']['columns'] as $column => $value){
+								if(! in_array($column, $allowed_columns)){
+									throw new MLoggerException("Logger '$name' has invalid column '$column'");
+								}
+							}
+							foreach($required_columns as $column){
+								if(! isset($config['options']['columns'][$column])){
+									throw new MLoggerException("Logger '$name' has no required column '$column'");
+								}
+							}
+						}
+					}
+					break;
+				default:
+					break;
+			}
+		}
 		self::$_configuration = $mloggers;
 	}
  
@@ -121,17 +205,16 @@ abstract class MLogger{
 			}
 			
 			try{
-				
 				switch(self::$_configuration[$name]['type']){
 					case MLogger::TYPE_SYSTEM :
 					case MLogger::TYPE_ERRORLOG :
-						self::$_instances[$name] = new MErrorLogLogger(self::$_configuration[$name]['level']);
+						self::$_instances[$name] = new MErrorlogLogger(self::$_configuration[$name]['level']);
 						break;
 					case MLogger::TYPE_FILE :
 						self::$_instances[$name] = new MFileLogger(self::$_configuration[$name]['level'], self::$_configuration[$name]['options']);
 						break;
 					case MLogger::TYPE_SYSLOG :
-						self::$_instances[$name] = new MSyslogLogger(self::$_configuration[$name]['level'], self::$_configuration[$name]['options']);
+						self::$_instances[$name] = new MSyslogLogger(self::$_configuration[$name]['level']);
 						break;
 					case MLogger::TYPE_MYSQL :
 						self::$_instances[$name] = new MMysqlLogger(self::$_configuration[$name]['level'], self::$_configuration[$name]['options']);
@@ -142,7 +225,13 @@ abstract class MLogger{
 				}
 			}
 			catch(\Exception $e){
-				throw new MLoggerException("Problem encountered while instantiating logger", 1, $e);
+				// Log the exception details
+				error_log("[MLogger Exception] Problem encountered while instantiating logger: $name");
+				error_log("[MLogger Exception] " . $e->getMessage());
+				error_log("[MLogger Exception] " . $e->getTraceAsString());
+				// Only FILE or MYSQL may throw exceptions during instantiation
+				// In this case, we set the instance to system error_log logger by sending an instance of MErrorlogLogger
+				self::$_instances[$name] = new MErrorlogLogger(self::$_configuration[$name]['level']);
 			}
         }
         return self::$_instances[$name];
@@ -150,35 +239,35 @@ abstract class MLogger{
 	
 	
 	public function emergency($message){
-		$this->log(MLogger::LEVEL_EMERGENCY, $message);
+		$this->safeLog(MLogger::LEVEL_EMERGENCY, $message);
 	}
-	
+
 	public function alert($message){
-		$this->log(MLogger::LEVEL_ALERT, $message);
+		$this->safeLog(MLogger::LEVEL_ALERT, $message);
 	}
-	
+
 	public function critical($message){
-		$this->log(MLogger::LEVEL_CRITICAL, $message);
+		$this->safeLog(MLogger::LEVEL_CRITICAL, $message);
 	}
-	
+
 	public function error($message){
-		$this->log(MLogger::LEVEL_ERROR, $message);
+		$this->safeLog(MLogger::LEVEL_ERROR, $message);
 	}
-	
+
 	public function warning($message){
-		$this->log(MLogger::LEVEL_WARNING, $message);
+		$this->safeLog(MLogger::LEVEL_WARNING, $message);
 	}
-	
+
 	public function notice($message){
-		$this->log(MLogger::LEVEL_NOTICE, $message);
+		$this->safeLog(MLogger::LEVEL_NOTICE, $message);
 	}
-	
+
 	public function info($message){
-		$this->log(MLogger::LEVEL_INFO, $message);
+		$this->safeLog(MLogger::LEVEL_INFO, $message);
 	}
-	
+
 	public function debug($message){
-		$this->log(MLogger::LEVEL_DEBUG, $message);
+		$this->safeLog(MLogger::LEVEL_DEBUG, $message);
 	}
 }
 ?>

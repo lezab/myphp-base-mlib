@@ -29,7 +29,7 @@ namespace mlib\utils\messages;
 class MMessenger {
 	
 	static private $nb_zones = 1;
-	static private $messages = null;
+	static private $messages = array();
 	
     /**
      * Saves a message that can be retrieve only once
@@ -120,8 +120,8 @@ class MMessenger {
      * @return string
      */
     public static function displayMessages($group = 'default'){
-		$messages = self::$messages == null ? self::getMessages($group) : self::$messages;
-		self::$messages = $messages;
+		$messages = isset(self::$messages[$group]) ? self::$messages[$group] : self::getMessages($group);
+		self::$messages[$group] = $messages;
 		if($messages != null){
 			if(self::$nb_zones == 1){
 				// Better to hard load css here in the html flow, in case of displaying messges on an ajax load (in a modal box for example)

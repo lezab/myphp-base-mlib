@@ -569,21 +569,21 @@ MDatePicker.prototype.show = function() {
     };
     
     // calculate the position before making it visible
-    var inputPos = MDatePicker.getAbsolutePosition(this._input);
+    var inputRect = this._input.getBoundingClientRect();
 	var wwidth = window.innerWidth != null ? window.innerWidth : document.documentElement && document.documentElement.clientWidth ? document.documentElement.clientWidth : document.body != null ? document.body.clientWidth : null;
-	var left = inputPos[1] + this._input.offsetWidth;
+	var left = inputRect.left + this._input.offsetWidth;
 	if(left < wwidth - 300){ // ici 300 est arbitraire : la largeur mas normalement est plutot de l'ordre de 250 (180 pour un date + 60 si datetime)
-		this._div.style.top = inputPos[0] + "px";
-		this._div.style.left = (inputPos[1] + this._input.offsetWidth) + "px";
+		this._div.style.top = inputRect.top + "px";
+		this._div.style.left = (inputRect.left + this._input.offsetWidth) + "px";
 	}
 	else{
-		this._div.style.top = (inputPos[0] + this._input.offsetHeight) + "px";
-		this._div.style.left = inputPos[1] + "px";
+		this._div.style.top = (inputRect.top + this._input.offsetHeight) + "px";
+		this._div.style.left = inputRect.left + "px";
 	}
     this._div.innerHTML = this.createPickerHtml();
     this._div.style.display = "block";
     this._div.style.visibility = "visible";
-    this._div.style.position = "absolute";
+    this._div.style.position = "fixed";
     this._isVisible = true;
 };
 
@@ -908,21 +908,21 @@ MTimePicker.prototype.show = function() {
     };
     
     // calculate the position before making it visible
-    var inputPos = MTimePicker.getAbsolutePosition(this._input);
+    var inputRect = this._input.getBoundingClientRect();
 	var wwidth = window.innerWidth != null ? window.innerWidth : document.documentElement && document.documentElement.clientWidth ? document.documentElement.clientWidth : document.body != null ? document.body.clientWidth : null;
-	var left = inputPos[1] + this._input.offsetWidth;
+	var left = inputRect.left + this._input.offsetWidth;
 	if(left < wwidth - 300){
-		this._div.style.top = inputPos[0] + "px";
-		this._div.style.left = (inputPos[1] + this._input.offsetWidth) + "px";
+		this._div.style.top = inputRect.top + "px";
+		this._div.style.left = (inputRect.left + this._input.offsetWidth) + "px";
 	}
 	else{
-		this._div.style.top = (inputPos[0] + this._input.offsetHeight) + "px";
-		this._div.style.left = inputPos[1] + "px";
+		this._div.style.top = (inputRect.top + this._input.offsetHeight) + "px";
+		this._div.style.left = inputRect.left + "px";
 	}
     this._div.innerHTML = this.createPickerHtml();
     this._div.style.display = "block";
     this._div.style.visibility = "visible";
-    this._div.style.position = "absolute";
+    this._div.style.position = "fixed";
     this._isVisible = true;
 };
 
@@ -1434,8 +1434,11 @@ MFormHelpBox.show = function(title,url,width,height) {
 
 		modalmask = document.createElement('div');
 		modalmask.id = 'mform_help_box-mask';
-		modalmask.setAttribute('onclick','MFormHelpBox.hide()');
-		modalmask.onclick = MFormHelpBox.hide;
+        modalmask.addEventListener('click', function(event) {
+			if (event.target == modalmask) {
+				MFormHelpBox.hide();
+			}
+		});
 
 		modalheader.appendChild(modaltitle);
 		modalheader.appendChild(modalclose);

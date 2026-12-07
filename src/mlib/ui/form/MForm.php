@@ -22,7 +22,7 @@ namespace mlib\ui\form;
  * MForm
  * A class to display forms based on a config file more simple to write than html with a lot of functionnalities embedded.
  * @author Denis ELBAZ
- * @version 1.0.4
+ * @version 1.0.5
  * 
  * @category view
  */
@@ -284,7 +284,7 @@ class MForm {
 	
 	
 	
-	private function printField($field, $config_field, $edit, $vars, $id, $fieldset_element = false){
+	protected function printField($field, $config_field, $edit, $vars, $id, $fieldset_element = false){
 		
 		$fieldName = $config_field->getParameter("display");
 		$fieldType = $config_field->getParameter("type");
@@ -366,11 +366,11 @@ class MForm {
 		}
 	}
 	
-	private function printHidden($field, $config_field, $value, $required, $disabled){
+	protected function printHidden($field, $config_field, $value, $required, $disabled){
 		echo "		<input type=hidden name=\"$field\" value=\"".$value."\"/>\n";
 	}
 	
-	private function printInput($field, $config_field, $values, $required, $disabled){
+	protected function printInput($field, $config_field, $values, $required, $disabled){
 		$fieldMulti = $config_field->getParameter("multi");
 		$fieldWidth = $config_field->getParameter("width");
 		$fieldPlaceholder = $config_field->getParameter("placeholder");
@@ -396,7 +396,7 @@ class MForm {
 		}
 	}
 	
-	private function printEmail($field, $config_field, $values, $required, $disabled){
+	protected function printEmail($field, $config_field, $values, $required, $disabled){
 		$fieldMulti = $config_field->getParameter("multi");
 		$fieldWidth = $config_field->getParameter("width");
 		$fieldPlaceholder = $config_field->getParameter("placeholder");
@@ -419,7 +419,7 @@ class MForm {
 		}
 	}
 	
-	private function printNumber($field, $config_field, $values, $required, $disabled){
+	protected function printNumber($field, $config_field, $values, $required, $disabled){
 		$fieldMulti = $config_field->getParameter("multi");
 		$fieldWidth = $config_field->getParameter("width");
 		$fieldPlaceholder = $config_field->getParameter("placeholder");
@@ -448,7 +448,7 @@ class MForm {
 		}
 	}
 	
-	private function printSelect($field, $config_field, $values, $required, $disabled){
+	protected function printSelect($field, $config_field, $values, $required, $disabled){
 		$fieldWidth = $config_field->getParameter("width");
 		$fieldMulti = $config_field->getParameter("multi");
 		$required_str = $required ? ($this->use_browser_validation ? " required" : "") : "";
@@ -547,7 +547,7 @@ class MForm {
 		}
 	}
 	
-	private function printCheckbox($field, $config_field, $values, $required, $disabled){
+	protected function printCheckbox($field, $config_field, $values, $required, $disabled){
 		$config_field_options = $config_field->getConfig("options");
 		$optionsType = $config_field_options->getParameter("type");
 		if ($optionsType == "constant") {
@@ -597,7 +597,7 @@ class MForm {
 		}
 	}
 	
-	private function printRadio($field, $config_field, $values, $required, $disabled){
+	protected function printRadio($field, $config_field, $values, $required, $disabled){
 		$config_field_options = $config_field->getConfig("options");
 		$optionsType = $config_field_options->getParameter("type");
 		$required_str = $required ? ($this->use_browser_validation ? " required" : "") : "";
@@ -650,7 +650,7 @@ class MForm {
 	}
 	
 	
-	private function printFile($field, $config_field, $values, $required, $disabled){
+	protected function printFile($field, $config_field, $values, $required, $disabled){
 		$fieldWidth = $config_field->getParameter("width");
 		$required_str = $required ? ($this->use_browser_validation ? " required" : "") : "";
 		
@@ -670,7 +670,7 @@ class MForm {
 	}
 	
 	
-	private function printDate($field, $config_field, $values, $required, $disabled){
+	protected function printDate($field, $config_field, $values, $required, $disabled){
 		
 		$format = $config_field->getParameter("format");
 		if(! isset($format)){
@@ -797,7 +797,7 @@ class MForm {
 		}
 	}
 	
-	private function printDatetime($field, $config_field, $values, $required, $disabled){
+	protected function printDatetime($field, $config_field, $values, $required, $disabled){
 		
 		$format = $config_field->getParameter("format");
 		if(! isset($format)){
@@ -924,7 +924,7 @@ class MForm {
 		}
 	}
 	
-	private function printTime($field, $config_field, $values, $required, $disabled){
+	protected function printTime($field, $config_field, $values, $required, $disabled){
 		$placeholder = 'hh:mm';
 		$required_str = $required ? ($this->use_browser_validation ? " required" : "") : "";
 		if($disabled != ""){
@@ -935,7 +935,7 @@ class MForm {
 		}
 	}
 	
-	private function printText($field, $config_field, $values, $required, $disabled){
+	protected function printText($field, $config_field, $values, $required, $disabled){
 		$fieldWidth = $config_field->getParameter("width");
 		if(! isset($fieldWidth)){
 			$fieldWidth = 300;
@@ -952,7 +952,7 @@ class MForm {
 		echo "				<textarea$placeholder_str$required_str name=\"$field\" rows=\"$rows\" style=\"width:".$fieldWidth."px;".$height_str."\" $disabled>$values</textarea>\n";
 	}
 	
-	private function printPassword($field, $config_field, $values, $required, $disabled){
+	protected function printPassword($field, $config_field, $values, $required, $disabled){
 		$fieldWidth = $config_field->getParameter("width");
 		$fieldPlaceholder = $config_field->getParameter("placeholder");
 		$placeholder_str = isset($fieldPlaceholder) ? " placeholder=\"$fieldPlaceholder\"" : "";
@@ -963,7 +963,7 @@ class MForm {
 		echo "				<input type=password$placeholder_str$required_str name=\"$field\" style=\"width:" . $fieldWidth . "px\" value=\"" . $values . "\" $disabled/>\n";
 	}
 	
-	private function printComplex($field, $config_field, $values, $required, $disabled){
+	protected function printComplex($field, $config_field, $values, $required, $disabled){
 		$fieldMulti = $config_field->getParameter("multi");
 		
 		$subfields = $config_field->getConfigsNames();
@@ -993,10 +993,10 @@ class MForm {
 					$method = "print".ucfirst($config_subfield->getParameter('type'));
 					$required = $config_subfield->getParameter("required");
 					$fieldDefaultValue = $config_subfield->getParameter("default");
-					if (!isset ($fieldDefaultValue)) {
+					if(!isset ($fieldDefaultValue)) {
 						$fieldDefaultValue = "";
 					}
-					$v = empty($values) ? $fieldDefaultValue : $values[$i][$subfield];
+					$v = empty($values) || !isset($values[$i][$subfield]) ? $fieldDefaultValue : $values[$i][$subfield];
 					$this->$method($field."[$i][$subfield]", $config_subfield, $v, $required, $disabled);
 					echo "</td>";
 				}
@@ -1017,10 +1017,10 @@ class MForm {
 				$method = "print".ucfirst($config_subfield->getParameter('type'));
 				$required = $config_subfield->getParameter("required");
 				$fieldDefaultValue = $config_subfield->getParameter("default");
-				if (!isset ($fieldDefaultValue)) {
+				if(!isset ($fieldDefaultValue)) {
 					$fieldDefaultValue = "";
 				}
-				$v = is_array($values) ? $values[$subfield] : $fieldDefaultValue;
+				$v = is_array($values) && isset($values[$subfield]) ? $values[$subfield] : $fieldDefaultValue;
 				$this->$method($field."[$subfield]", $config_subfield, $v, $required, $disabled);
 				echo "</td>";
 			}
@@ -1029,7 +1029,7 @@ class MForm {
 		echo "</table>";
 	}
 	
-	private function printCustom($field, $config_field, $values, $required, $disabled){
+	protected function printCustom($field, $config_field, $values, $required, $disabled){
 		$displayMethod = $config_field->getParameter("display_method");
 		if(! isset($displayMethod)){
 			throw new MFormException("No display_method defined for field $field defined as custom");
@@ -1038,7 +1038,7 @@ class MForm {
 	}
 	
 	
-	private function printCaptcha($captcha_url){
+	protected function printCaptcha($captcha_url){
 		echo "<tr><td colspan=2 align=center><div class=mform_captcha_box><img id=".$this->name."_captchaimg style=\"margin-bottom:10px;\" src=\"$captcha_url\" /><br><input type=text name=".$this->name."_captcha style=\"width:120px; height:25px;\" /><img src=\"".$this->ASSETS_PATH."/renew.png\" style=\"float:right;margin:5px;\" onclick=\"MForm.renewCaptcha('".$this->name."_captchaimg', '$captcha_url');\" /><br>Veuillez saisir les caractères ci-dessus</div></td></tr>\n";
 	}
 }

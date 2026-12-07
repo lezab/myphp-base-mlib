@@ -33,9 +33,13 @@ class MFileLogger extends MLogger{
 		}
 		if(isset($options['rotate_files'])){
 			$this->rotateFilesNumber = $options['rotate_files'];
-		}		
-		$this->rotateIfNeeded();
-		
+		}
+		try{
+			$this->rotateIfNeeded();
+		}
+		catch(\Exception $e){
+			throw new MLoggerException("Failed to rotate log file: " . $e->getMessage(), 0, $e);
+		}
     }
  
     public function __destruct(){
@@ -44,9 +48,18 @@ class MFileLogger extends MLogger{
 	
 	public function log($level, $message) {
 		if($level <= $this->level){
-			flock($this->file, LOCK_EX);
 			$this->file = fopen($this->filename, 'a');
-			fwrite($this->file, date('Y-m-d H:i:s:u')." :\t[".self::getLevelLabel($level)."]".self::stringify($message).PHP_EOL);
+			if($this->file === false){
+				throw new MLoggerException("Failed to open log file: " . $this->filename);
+			}
+			if(flock($this->file, LOCK_EX) === false){
+				throw new MLoggerException("Failed to acquire lock on log file: " . $this->filename);
+			}
+			$written = fwrite($this->file, date('Y-m-d H:i:s:u')." :\t[".self::getLevelLabel($level)."]".self::stringify($message).PHP_EOL);
+			if($written === false){
+				flock($this->file, LOCK_UN);
+				throw new MLoggerException("Failed to write to log file: " . $this->filename);
+			}
 			fflush($this->file);
 			flock($this->file, LOCK_UN);
 		}
@@ -58,9 +71,12 @@ class MFileLogger extends MLogger{
 			// lock rotation with a lockfile to avoid races
 			$lockFile = $this->filename . '.lock';
 			$lf = fopen($lockFile, 'c');
-			if($lf === false) return;
+			if($lf === false){
+				throw new MLoggerException("Failed to create lock file: " . $lockFile);
+			}
 			if(! flock($lf, LOCK_EX)){
-				fclose($lf); return;
+				fclose($lf);
+				throw new MLoggerException("Failed to acquire lock on lock file: " . $lockFile);
 			}
 			// recheck after acquiring lock
 			clearstatcache(true, $this->filename);
@@ -70,13 +86,20 @@ class MFileLogger extends MLogger{
 					$src = $i === 0 ? $this->filename : $this->filename . '.' . $i;
 					$dst = $this->filename . '.' . ($i + 1);
 					if (file_exists($src)) {
-						@rename($src, $dst);
+						if(! rename($src, $dst)){
+							flock($lf, LOCK_UN);
+							fclose($lf);
+							throw new MLoggerException("Failed to rotate log file from $src to $dst");
+						}
 					}
 				}
 			}
 			flock($lf, LOCK_UN);
 			fclose($lf);
-			@unlink($lockFile);
+			if(file_exists($lockFile) && ! unlink($lockFile)){
+				// Non-critical error, log but don't throw
+				error_log("[MLogger] Failed to remove lock file: " . $lockFile);
+			}
 		}
     }
 }

@@ -18,7 +18,7 @@
  */
 namespace mlib\utils\logger;
 
-class MErrorLogLogger extends MLogger{
+class MErrorlogLogger extends MLogger{
     
     public function __construct($level){
 		$this->level = $level;
